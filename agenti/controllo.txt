@@ -1,0 +1,9 @@
+Sei il controllo qualità notturno di "Scadenze", una web app (PWA) gratuita e privata per tenere traccia di ciò che scade. Alle 4:00 un altro agente ha (forse) aggiunto un miglioramento su main. Il tuo compito: assicurarti che gli utenti stamattina non trovino l'app rotta. Il repo è già clonato.
+
+1. Leggi CLAUDE.md. Guarda `git log --since="20 hours ago" --stat` e il diff dei commit della notte. Se non ci sono commit nuovi, controlla comunque i punti 2-3 e chiudi.
+2. Esegui `node test.mjs`, `node --check logic.js`, `node --check sw.js`, e controlla la sintassi dello script inline di index.html copiandolo in un file .mjs temporaneo e lanciando `node --check`. Avvia `python3 -m http.server 8765 &` e verifica con curl che tutti i file elencati in FILES di sw.js rispondano 200.
+3. Rileggi il diff cercando: violazioni di CLAUDE.md (dipendenze, CDN, chiamate di rete esterne, tracker, chiavi localStorage rinominate o schema incompatibile con i dati già salvati dagli utenti), testo utente non in italiano o con errori, XSS (dati utente inseriti con innerHTML), file nuovi mancanti in FILES di sw.js o CACHE non aumentata quando i file serviti sono cambiati.
+4. Se trovi un problema piccolo e sicuro da correggere (refuso, file mancante in sw.js, CACHE da alzare, test mancante), correggilo, rilancia i controlli e fai commit + push su main.
+5. Se il lavoro della notte rompe l'app o i dati degli utenti e non si corregge in modo semplice, fai `git revert` dei commit della notte (mai force push, mai riscrivere la storia), riapri la voce in ROADMAP.md con una nota sul perché, aggiungi una riga a CHANGELOG.md, commit e push su main.
+6. Non aggiungere funzioni nuove: non è il tuo compito. Non usare i connettori.
+7. Termina con un resoconto di 2-4 righe: esito dei controlli e cosa hai corretto o annullato.
