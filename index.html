@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Scadenze</title>
+<meta name="claude:search" content="App per tenere traccia di ciò che scade: documenti, auto, bollette, garanzie, abbonamenti. Si aggiungono scadenze con data, categoria e preavviso, e la lista le ordina per urgenza con colori. Scadenzario personale offline, simile a un promemoria o a un calendario delle scadenze.">
+
 <meta name="description" content="Tieni traccia di tutto ciò che scade: documenti, auto, bollette, garanzie, abbonamenti. Offline, privato, gratuito.">
 <meta name="theme-color" content="#0f766e">
 <link rel="manifest" href="manifest.webmanifest">
@@ -122,7 +124,7 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script type="module">
-import { CATEGORIE, RIPETIZIONI, daysLeft, status, nextDate, toICS, sanitize, parseDate } from './logic.js';
+import { CATEGORIE, RIPETIZIONI, daysLeft, status, nextDate, toICS, sanitize, parseDate, fmtISO } from './logic.js';
 
 const KEY = 'scadenze.v1';
 const $ = (s) => document.querySelector(s);
@@ -239,6 +241,7 @@ function openForm(it) {
   f.reset();
   $('#dlgTitle').textContent = editing ? 'Modifica scadenza' : 'Nuova scadenza';
   $('#delBtn').hidden = !editing;
+  $('#delBtn').dataset.armed = ''; $('#delBtn').textContent = 'Elimina';
   if (it) for (const k of ['name', 'date', 'cat', 'remind', 'repeat', 'notes']) if (it[k] !== undefined) f.elements[k].value = it[k];
   if (!it && filtro) f.elements.cat.value = filtro;
   $('#dlg').showModal();
@@ -254,8 +257,10 @@ $('#form').addEventListener('submit', () => {
   toast(editing ? 'Modificata' : 'Aggiunta');
 });
 $('#cancelBtn').onclick = () => $('#dlg').close();
-$('#delBtn').onclick = () => {
-  if (!confirm(`Eliminare "${editing.name}"?`)) return;
+// Conferma a due tocchi: confirm() è bloccato in alcune cornici (es. iframe sandbox).
+$('#delBtn').onclick = (e) => {
+  const b = e.currentTarget;
+  if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Tocca di nuovo per eliminare'; return; }
   items = items.filter((x) => x.id !== editing.id); save(); $('#dlg').close(); toast('Eliminata');
 };
 
@@ -299,7 +304,7 @@ $('#notifBtn').onclick = async () => {
 };
 async function notifica(force) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-  const oggi = new Date().toISOString().slice(0, 10);
+  const oggi = fmtISO(new Date());
   if (!force && localStorage.getItem('scadenze.notif') === oggi) return;
   const da = items.filter((i) => ['scaduto', 'urgente'].includes(status(i)));
   if (!da.length) return;
